@@ -1,6 +1,6 @@
 # Inference specification
 
-This specification describes how to feed the released ONNX networks. It is intended for developers who are implementing a recognizer. No application source or executable runtime is included. **Read the tensor schemas in `model-manifest.json`; these are not five interchangeable raw-audio models.**
+R27 uses four ONNX models. For a runnable example, see [recognize_onnx.py](recognize_onnx.py). The [manifest](model-manifest.json) lists each input and output. The application source is separate.
 
 ## 1. Audio and trimming
 
@@ -38,11 +38,11 @@ Build `X[3*N,722]`. For each SenseVoice frame `i` and phase `p in {0,1,2}`:
 4. For the 127 phonetic dimensions, compute `m = clip(6*i - 2 + 2*p, 0, M-1)`, `position = (0.01*m + 0.0125 + 0.045) / 0.02`, `left = clip(floor(position), 0, Q-1)`, `right = min(Q-1,left+1)`, and `mix = clip(position-left,0,1)`. Set `X[3*i+p,595:722] = (1-mix)*R[left] + mix*R[right]`.
 5. Round every feature to IEEE float16 (nearest, ties-to-even), then convert back to float32. This matches the feature precision used during training.
 
-This timing uses the trimmed utterance, not its original position in a larger recording. **Do not multiply the phonetic dimensions by 8 yourself:** that scaling is already inside the exported reader graphs.
+This timing uses the trimmed utterance, not its original position in a larger recording. **Do not multiply the phonetic dimensions by 8 yourself:** that scaling is already inside the exported reader graph.
 
-## 5. CTC readers and text
+## 5. CTC reader and text
 
-Feed `frames = X[None,:,:]` to `reader.onnx` or `accent-reader.onnx`. Each returns logits of shape `[1,3*N,28]`. Both accept a variable number of frames but have an acoustic batch size of one. They use full-utterance bidirectional context.
+Feed `frames = X[None,:,:]` to the single R27 reader.onnx. It returns logits of shape [1,3*N,28]. The input accepts a variable number of frames with acoustic batch size one. The reader uses the full utterance in both directions.
 
 The 28 output IDs are specified in `tokens.json`. ID 0 is CTC blank. The remaining IDs are:
 
@@ -50,7 +50,7 @@ The 28 output IDs are specified in `tokens.json`. ID 0 is CTC blank. The remaini
 
 A minimal baseline is CTC greedy decoding: take argmax at every frame, collapse adjacent identical IDs **before** removing blank IDs, join the symbols, remove leading/trailing spaces and collapse repeated spaces. A blank between two identical nonblank IDs allows both symbols to survive. Do not lowercase the result, strip apostrophes, or split `tlh/ch/gh/ng` into Latin characters when passing token IDs to the language model.
 
-The two readers are distinct model choices; the adapted reader is not universally superior. A minimal implementation can expose both transcripts. Averaging their logits was not the final application selection method.
+For v1.0.0 clients, remove the alternate reader and its selection step. All speech lengths and speakers use the same R27 reader.
 
 ## 6. Optional learned language-model rescoring
 
@@ -82,7 +82,7 @@ Language rescoring is optional; it can improve plausible text and can also bias 
 
 Morphological validation must respect Klingon affix ordering and lexical categories; not every concatenation of listed pieces is valid. Implementing the application's morphology validator and its UI repair rules is outside this model-only distribution.
 
-The application's general approach was to preserve a baseline candidate composed of valid words, seek alternatives when unknown words occurred, and limit acoustic-score degradation to 8.0. The auxiliary lexical search used width 64 and an unknown-word potential of -6.0. After separate decoding of both acoustic readers, it preferred fewer unknown words; if both had zero unknown words, it selected the adapted result only when its word-context score exceeded the original by the `accent.tsv` margin (0.0).
+The R27 application ranks alternatives from one set of acoustic logits. It scores the initial CTC beam with the character language model. It then adds dictionary-assisted hypotheses (width 64, unknown-word potential −6) and valid word joins from the top eight initial hypotheses by CTC score. A join drops a single space between two tokens when the resulting word is valid. The decoder rejects candidates with more unknown words than the baseline or with full CTC log probability more than 8.0 below the baseline. It ranks the rest with the full CTC score plus the language and dictionary terms below. Prefix scores used for pruning and full CTC probabilities used for the final ranking can differ.
 
 For a sequence of words with `<s>` and `</s>` boundaries, its context score sums the log of `(pair_count(previous, word) + 4*u(word)) / (context_count(previous) + 4)`. Here `u(</s>) = 0.12`, otherwise `u(word) = (word_count(word)+1)/TOTAL`. Dictionary evidence is `-2*unknown_words + 0.25*(context_score + 11*word_count)`. `decoder.tsv` contains LM weight, length reward and the application's greedy-mode flag.
 
@@ -90,7 +90,7 @@ These notes identify the operating point of the saved application evaluations. A
 
 ## 8. Runtime notes
 
-ONNX Runtime CPU 1.31.x was used for integration. The exported graphs use standard ONNX and Microsoft quantization operators supported by that runtime. No external tensor-data files or custom native operator libraries are required by the five models. The acoustic front end is a separate computation.
+ONNX Runtime CPU 1.31.x was used for integration. The exported graphs use standard ONNX and Microsoft quantization operators supported by that runtime. No external tensor-data files or custom native operator libraries are required by the four models. The acoustic front end is a separate computation.
 
 Use the model metadata and manifest rather than guessed tensor names. Two intra-op threads, one inter-op thread and disabled spinning were used in the mobile integration. Different implementations and numeric kernels can change close decisions. Validate with your own microphones and speakers.
 

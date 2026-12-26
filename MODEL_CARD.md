@@ -1,46 +1,41 @@
-# Model card — v1.0.0
+# R27 model card · v2.0.0
 
-## Purpose and architecture
+## Intended use
 
-Offline Klingon speech-to-text for developer experiments and entertainment applications. Input is a bounded utterance of 16 kHz mono audio; output is Klingon text. The token vocabulary contains a CTC blank, 26 Klingon writing units and a space. Capitalization is significant. The recognizer is not a general conversational AI and does not translate text.
+Klingon speech recognition for language experiments and entertainment. Input is a single 16 kHz mono utterance. The model predicts text in case-sensitive Klingon Latin spelling. Short words, pauses, glottal stops and unfamiliar pronunciations can cause mistakes. Check important translations with a speaker.
 
-Two frozen pretrained encoders, SenseVoiceSmall's acoustic prefix and ZIPA Large, provide the acoustic representation. A locally trained bidirectional recurrent CTC reader maps the combined 722-dimensional frame features to 28 logits. A second reader was adapted using pronunciation variation. A separate character language model can rescore hypotheses. Optional dictionary and word-context statistics support the application decoder.
+The two fixed acoustic encoders supply different features from the same utterance. A single CTC reader receives their combined 722-dimensional frames and predicts 28 output classes. The application compares alternatives using a character language model and dictionary. R27 removes the previous choice between two acoustic readers. See [inference details](INFERENCE.md) and [the model manifest](model-manifest.json).
 
-The files are the existing v23 acoustic-pair model revision used by the Android integration, packaged as the first public release on 2026-11-08. No new training occurred merely to produce this download. The large upstream encoders were not trained from scratch by this project.
+## What changed in training
 
-## Training summary
+The starting point was the standard reader in [v1.0.0](https://github.com/arumenoy/klingon-speech-recognition-models/releases/tag/v1.0.0). Its earlier training includes human and synthesized sources listed in [attribution](ATTRIBUTION.md). Only the newly contributed human recordings were added in this round. No contributed synthetic speech was used. No voice synthesis model was trained.
 
-The training set combines licensed synthesized syllable speech, phoneme-directed Kokoro synthesis, a small amount of human speech, and text-language-model training. The accent adaptation used 108 synthetic pronunciation examples, one developer recording with nine original/augmented views, and replay of 2,193 prior training examples. These counts are examples, not independent speakers. The two encoders remained frozen. See [ATTRIBUTION.md](ATTRIBUTION.md) for provenance and source-specific licensing qualifications.
+One contributor provided 35 human recordings. The final reader used 34 of them, about 197 seconds. Splitting at pauses yielded 44 supervised segments. Six pitch and tempo variants plus the original produced 308 training examples. Short and longer examples were mixed over 16 epochs. Transformed copies do not increase the number of speakers. One passage was kept out of the final training set.
 
-## What was measured
+## Comparing the Android recognizers
 
-The saved internal v23 Android evaluation used the application's complete feature, beam-search, language-model, dictionary and reader-selection pipeline:
+We ran the existing Android 1.3.5 recognizer and the R27 decoding path on the same PCM, on an offline Android 11 x86_64 emulator. In each of four folds, eight utterances and all derived variants were excluded from training that fold's reader. Each of the 32 utterances was scored once out of fold. The same speaker occurs in training and evaluation. We used these recordings during development, so this is a development comparison. The model archive contains the final reader, not four validation readers.
 
-| Evaluation subset | Exact transcripts | Qualification |
-| --- | ---: | --- |
-| Held human recordings | 25 / 38 | Separate recordings; includes previously encountered speakers. Not an entirely unseen-speaker benchmark. |
-| Sentence development set | 65 / 67 | Existing material, including synthetic/edited speech. Not blind testing. |
-| Additional Japanese-katakana SAPI synthesis | 14 / 32 | Synthetic voices not used for acoustic weight updates; not 32 humans. |
-| One-word-change and other synthetic contrasts | 41 / 44 | Limited saved synthetic comparison set. |
+| Metric | Android 1.3.5 | R27 |
+| --- | ---: | ---: |
+| Exact utterances, 1–3 words | 3/10 | 4/10 |
+| Word edits, 1–3 words | 8/24 | 8/24 |
+| Character edits, 1–3 words | 10/138 | 12/138 |
+| Exact utterances, 4+ words | 1/22 | 8/22 |
+| Exact utterances, all | 4/32 | 12/32 |
+| Word error rate | 39.38% | 21.88% |
+| Character error rate | 7.39% | 4.48% |
 
-The adapted reader also transcribed the supplied developer recording as `tlhIngan Hol vIjatlh`. That recording was used for adaptation and is explicitly **not** independent validation. The KLI target sentence `Heghlu'meH QaQ jajvam` was transcribed in six saved original/modified conditions; these are variations of one recording, not six independent speakers or a novel-sentence benchmark.
+The four previous exact matches stayed correct. Most gains came from longer phrases. For short speech the additional exact match came with more character edits on two other utterances. Word errors count insertions, deletions and substitutions of space-delimited words. Character errors ignore spaces. Case and apostrophes matter.
 
-The v25 integration replayed 25 saved audio inputs on an Android API 30 x86_64 emulator with airplane mode enabled, with no differences from the recorded expected raw/corrected output and result status. That verifies the integration replay, not 100% speech-recognition accuracy. A prior 362-case Python/Android comparison had one differing, incorrect synthetic-speech output; it is not represented as perfect cross-platform agreement.
+On the separate 31-word passage held out of final training, word edits fell from 15 to 9 and character edits from 23 to 12. The two systems used identical pause boundaries. One passage cannot establish long-form performance.
 
-**The table is application-pipeline evidence, not a benchmark for simply running greedy CTC on the released readers.** A new decoder, feature implementation, device or speaker can change the result. Source recordings, private developer data and application source are outside this release, so this is a transparent summary of saved internal checks rather than a fully reproducible public benchmark dataset.
+These figures include the application's language and dictionary rescoring. The standalone greedy Python example may give different results. The entire evaluation uses one contributor and does not measure performance on unrelated voices, dialects, hardware or background noise. The human recordings and reference transcripts remain private.
 
-## Practical limits
+## 日本語
 
-- Limited human speech and limited speaker diversity; synthetic speech makes up much of the training material.
-- Pronunciation variation, unfamiliar words, microphone conditions, clipping, noise and shouting can change recognition substantially.
-- Language and dictionary priors can prefer a plausible but incorrect word. Keep the raw transcript when applying corrections.
-- Speech segmentation and no-speech detection must be provided by the host. Do not force silent input through a decoder and treat its output as recognized speech.
-- Process utterances up to 30 seconds using the documented pipeline. Batch-one acoustic readers use full-utterance context; this is not a streaming recognizer.
-- The original Android API 30 x86_64 laboratory integration was measured around 887 MiB PSS when ready. That is one historical observation, not a memory ceiling or a measurement on every ARM64 phone.
-- Physical smartphone performance across devices and broad native-speaker accuracy have not been established by these checks.
+初期公開版の標準認識器を出発点に、提供された肉声だけで追加学習しました。35本のうち長文1本を除いた34本を44区間に分け、ピッチやテンポを変えた例を含めて308通りにし、短い発話と長い発話を混ぜて16周学習しています。
 
-## 日本語での要点
+上の表は、検査対象の元録音とその加工音声を学習から外した4分割の検査です。4語以上では22本中1本から8本が完全一致になりました。1〜3語では10本中3本から4本に増えましたが、単語の誤りは8個のまま、文字の誤りは10個から12個に増えました。最終学習からも外した31語の長文では、単語の誤りが15個から9個に減りました。
 
-モデルは、音声からクリンゴン語の文字列を推定するためのものです。固定フレーズの選択器ではありません。既存の2つの音声モデルを土台に、小規模なクリンゴン語用モデルを学習しました。
-
-上の数値は辞書等を含めたアプリの内部検査です。学習に使った録音、別録音、合成声を区別しており、新しい話者や新しい実装で同じ精度を保証するものではありません。原音声とアプリ本体のソースは公開対象に含みません。実装時は入出力仕様を合わせ、実際の使用条件で評価してください。
+話者は共通です。別の人や異なるマイクでも同じ精度になるかは未確認です。数値にはアプリの候補比較が含まれます。単体のPythonサンプルは簡単な復号を使います。提供された録音や正解文は公開していません。

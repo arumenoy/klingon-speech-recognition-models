@@ -1,10 +1,10 @@
 {
-  "release": "v1.0.0",
-  "model_revision": "v23-acoustic-pair",
+  "release": "v2.0.0",
+  "model_revision": "R27",
   "format": "ONNX",
-  "date": "2026-11-08",
+  "date": "2026-12-27",
   "publisher": "Takahiro Yonemura (arumenoy)",
-  "scope": "Model weights, vocabulary, configuration, optional dictionary data, and documentation only.",
+  "scope": "Four ONNX models, vocabulary, decoding configuration, lexicon, documentation and caller examples.",
   "audio": {
     "sample_rate": 16000,
     "channels": 1,
@@ -109,38 +109,8 @@
     },
     "reader.onnx": {
       "bytes": 5175032,
-      "sha256": "49e2649d2de53d07efe41a265f141cf34ed0de55b783ab92ca7c12186b0b5237",
-      "license": "CC-BY-4.0",
-      "inputs": [
-        {
-          "name": "frames",
-          "dtype": "FLOAT",
-          "shape": [
-            1,
-            "frames",
-            722
-          ]
-        }
-      ],
-      "outputs": [
-        {
-          "name": "logits",
-          "dtype": "FLOAT",
-          "shape": [
-            1,
-            "frames",
-            28
-          ]
-        }
-      ],
-      "opsets": {
-        "ai.onnx": 17
-      }
-    },
-    "accent-reader.onnx": {
-      "bytes": 5175032,
-      "sha256": "ff051fd67cfe719884a88bef554b98252ab7440498428d7869438a37e49cfa02",
-      "license": "CC-BY-4.0",
+      "sha256": "4b04855c64e426628559e3e639bb91080978512969c71beddbc434ed982241e2",
+      "license": "R27 adaptation for personal testing and noncommercial ASR research. See LICENSE.md. Original v1.0.0 terms preserved.",
       "inputs": [
         {
           "name": "frames",
@@ -201,10 +171,6 @@
     "lexicon.tsv": {
       "bytes": 2798409,
       "sha256": "2ac61fab34c65f1fb1bacf3609271d75155e35bd9555113a8d9a6d8fbb8f4feb"
-    },
-    "accent.tsv": {
-      "bytes": 5,
-      "sha256": "ba20b6a9484215981198572c96eef86587383a0520a18c773018720d4f0c88e7"
     },
     "decoder.tsv": {
       "bytes": 15,

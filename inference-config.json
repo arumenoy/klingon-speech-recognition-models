@@ -35,14 +35,7 @@
     "high_frequency_hz": 7600,
     "classes": 127
   },
-  "reader": {
-    "dimensions": 722,
-    "frames_per_lfr": 3,
-    "round_features_to": "float16 then float32",
-    "output_classes": 28,
-    "phone_scale": 8.0,
-    "phone_scale_already_inside_model": true
-  },
+  "reader": "reader.onnx",
   "default_decoder": {
     "ctc_beam_width": 48,
     "top_nonblank_per_frame": 8,
@@ -57,7 +50,10 @@
     "context_weight": 0.25,
     "word_reward": 11.0,
     "maximum_acoustic_drop": 8.0,
-    "accent_context_margin": 0.0
+    "max_join_source_hypotheses": 8,
+    "allow_more_unknown_words_than_baseline": false
   },
-  "silence": "Return no speech before decoding; arbitrary model output on zero features is not speech."
+  "silence": "Return no speech before decoding; arbitrary model output on zero features is not speech.",
+  "model_revision": "R27",
+  "alternate_reader": false
 }

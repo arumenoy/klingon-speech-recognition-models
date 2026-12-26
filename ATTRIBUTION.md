@@ -1,10 +1,15 @@
 # Attribution and training provenance
 
+## R27 update
+A contributor volunteered recordings of spoken Klingon for this project. Thank you for helping us improve recognition. Only the human recordings were used in this update. The R27 reader starts from the standard reader in v1.0.0, whose training history is described below. This release contains no contributed recordings, personal identifiers or matching transcript list.
+
+今回の追加学習に肉声を提供してくださった方に感謝します。R27 は v1.0.0 の標準認識器を出発点にしました。以下は引き継いだモデルの出典を含みます。提供録音とその正解文の一覧は配布していません。
+
 ## Distributed model components
 
 - **ZIPA Large**: Jian Zhu, Farhan Samir, Eleanor Chodroff and David R. Mortensen. [Original project](https://github.com/lingjzhu/zipa), [paper](https://aclanthology.org/2025.acl-long.961/), [AnySpeech ONNX model](https://huggingface.co/anyspeech/zipa-large-crctc-500k). CC BY 4.0. The INT8 model is retained unchanged, renamed `zipa.onnx`. Source revision: `62c7a6e31f5035045de2538448a46b037948a206`.
 - **SenseVoiceSmall**: FunAudioLLM / Alibaba Group. [Model](https://huggingface.co/FunAudioLLM/SenseVoiceSmall), [model license](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE). The graph was cut to an acoustic encoder prefix (first seventeen encoder blocks); upstream weights were frozen. The metadata, CMVN parameters and original model identity remain present. File: `sensevoice-prefix.onnx`.
-- **Klingon CTC readers and character language model**: learned for the Hitokoto project by Takahiro Yonemura with AI-assisted development. These are additional networks, not claims of authorship of ZIPA or SenseVoiceSmall.
+- **Klingon CTC reader and character language model**: learned for the Hitokoto project by Takahiro Yonemura with AI-assisted development. These are additional networks, not claims of authorship of ZIPA or SenseVoiceSmall.
 - **boQwI' dictionary data**: Copyright (C) 2014 De'vID jonpIn (David Yonge-Mallo) and contributors. [Repository](https://github.com/De7vID/klingon-assistant-data), revision `0f6018ece74a3f5a4b61ddcd4c7a28b010bb7fd0`, Apache-2.0. Entry names, parts of speech and affixes from `mem-01` through `mem-26` were extracted for recognition. Definitions and example sentences were excluded. The optional extra section was not included. This is a vocabulary/morphology aid, not a complete Klingon grammar or a sentence whitelist.
 
 ## Training and evaluation sources — recordings are not included

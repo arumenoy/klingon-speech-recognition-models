@@ -1,4 +1,4 @@
-# Windows版の組み込み — 0.1.4
+# Windows版の組み込み — 0.1.6 (R27)
 
 [English](WINDOWS.md) · [Windowsアプリの配布ページ](https://inazuma7.itch.io/hitokoto-translate-klingon)
 
@@ -8,7 +8,7 @@ Androidの認識・自動言語判定・翻訳をWindows x64へ移植した実�
 
 ONNXから独自に組み込む場合は[INFERENCE.md](INFERENCE.md)の波形前処理、時間方向の位置合わせ、文字復号を実装し、[model-manifest.json](model-manifest.json)で入出力と利用条件を確認します。
 
-以下は、別途配布するWindowsアプリのエンジンをプロセスとして呼ぶ方法です。公開ONNXファイル5個だけで実行できるAPIではありません。アプリ版0.1.4とモデル配布版1.0.0は別のバージョンで、復号や自動判定の設定が異なる場合があります。
+Windows 0.1.6 は、Android 1.3.7 と同じ R27 の認識器と復号処理を使います。モデル配布版は v2.0.0 です。WAV を使う場合は、次の手順で Windows アプリのエンジンを呼び出します。
 
 ## WAVから文字を取得する
 

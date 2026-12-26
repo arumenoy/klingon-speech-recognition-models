@@ -1,12 +1,12 @@
-# Windows integration — Hitokoto Translate Klingon 0.1.4
+# Windows integration — Hitokoto Translate Klingon 0.1.6 (R27)
 
-This is documentation for the Windows application runtime, not a claim that the five public ONNX files form a standalone WAV-to-text API. The public model release and application versions must be distinguished. This runtime ports Android 1.3.5 (33); its configuration and routing can differ from model-only release 1.0.0.
+Windows 0.1.6 runs the R27 reader and decoder offline. It shares the Klingon recognition models of Android 1.3.7 and model release v2.0.0. For WAV input, use the executable as described below.
 
 [日本語](WINDOWS-ja.md) · [Windows application](https://inazuma7.itch.io/hitokoto-translate-klingon)
 
 ## Offline components
 
-- Recognition: SenseVoice features, ZIPA phonetic features, learned Klingon CTC readers and language rescoring. CPU inference through bundled ONNX Runtime.
+- Recognition: SenseVoice features, ZIPA phonetic features, one R27 Klingon CTC reader and language rescoring. CPU inference through bundled ONNX Runtime.
 - Automatic selection: Japanese/Klingon with Japanese UI; English/Klingon with English UI. Forced recognition modes remain available.
 - Translation: bundled translation models; no phrase-to-translation lookup substitute.
 - Japanese/English speech: bundled MagpieTTS v2607 Q8 + NanoCodec, Sofia speaker 4, the Guardian Beast Windows engine. No Windows system voices or cloud TTS.
@@ -55,4 +55,3 @@ Public integration documentation and the small caller sample do not grant redist
 The EXE embeds its icon and initializes the bundled JVM directly through the Unicode Windows APIs. It does not invoke the stock java.exe launcher. SentencePiece model files are opened through wide filesystem paths and loaded from serialized bytes. The UI starts listening automatically; silence and playback return to listening. A pause control remains available.
 
 Japanese, Korean, accented Latin letters, spaces and punctuation were tested in the installation path. A 186-character application directory, with bundled resource paths up to 284 characters, and a multilingual temporary directory completed recognition, translation and speech generation. Test aliases were NTFS junctions to avoid copying large models; requests used the alias paths. OS-level restrictions on launching executables still apply. The UI worker pipeline was tested headlessly with actual inference and generated audio, replacing microphone capture and speaker playback with test doubles. This is not a live microphone test.
-

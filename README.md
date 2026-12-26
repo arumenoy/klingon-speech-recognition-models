@@ -1,60 +1,36 @@
 # Klingon Speech Recognition Models
 
-**Learned models for turning spoken Klingon into written Klingon, offline.**
+**R27 · v2.0.0** converts spoken Klingon to written Klingon on your own computer. The same reader is used for a greeting and a longer sentence. The recognizer takes audio alone, without an expected phrase.
 
-[日本語](README-ja.md) · [Download models](https://github.com/arumenoy/klingon-speech-recognition-models/releases/latest) · [Model card](MODEL_CARD.md) · [Input/output specification](INFERENCE.md) · [Licenses](LICENSE.md)
+[日本語](README-ja.md) · [Download v2.0.0](https://github.com/arumenoy/klingon-speech-recognition-models/releases/tag/v2.0.0) · [Model card and evaluation](MODEL_CARD.md) · [Inference](INFERENCE.md) · [Licenses](LICENSE.md)
 
-Klingon is a small language community with an unusually interesting sound system. This release shares the recognition models developed for the **Hitokoto Translate Klingon / ひとこと翻訳 クリンゴン語** Android translator, so other developers and enthusiasts can explore their own applications.
+Thank you to the speaker who shared carefully labeled recordings. This update uses that human speech for supervised training. The recordings and the corresponding transcript list remain private.
 
-The recognizer predicts a sequence of Klingon writing units. It does not select from a fixed list of permitted sentences, and inference does not take an expected transcript. It is a speech-recognition model bundle, not an LLM or a text-to-speech model.
+## Try the translator
 
-## Try it on Android
+[Hitokoto Translate Klingon on Android](https://play.google.com/store/apps/details?id=jp.co.inazuma.hitokoto.alien&hl=en) and [Windows x64](https://inazuma7.itch.io/hitokoto-translate-klingon) offer offline translation and speech playback. Try saying **Qapla'!** or **tlhIngan maH!** The R27 builds are Android 1.3.7 and Windows 0.1.6. Check the version on your device as store availability may vary.
 
-These models power on-device Klingon speech recognition in **Hitokoto Translate Klingon**, a free offline Android translation app. You can speak Klingon into the app and see what it transcribes.
+For the application's full decoder and language detection, follow the [Windows integration guide](WINDOWS.md) and use [recognize_windows.py](recognize_windows.py). The Windows application includes its own models.
 
-[Try Hitokoto Translate Klingon on Google Play](https://play.google.com/store/apps/details?id=jp.co.inazuma.hitokoto.alien&hl=en)
+## Try your own WAV with the model archive
 
-## Windows reference application and integration
+1. Download [klingon-asr-models-v2.0.0.zip](https://github.com/arumenoy/klingon-speech-recognition-models/releases/download/v2.0.0/klingon-asr-models-v2.0.0.zip) and check the SHA-256 against [SHA256SUMS.txt](https://github.com/arumenoy/klingon-speech-recognition-models/releases/download/v2.0.0/SHA256SUMS.txt).
+2. Extract into a new directory. The four ONNX networks are in `models/`. This Git repository contains the sample and specifications. Model weights are in the release ZIP.
+3. Record a short, uncompressed mono WAV at 16 kHz with 16-bit samples. With Python 3.11 or later, run these commands from the extracted directory.
 
-A separate Windows x64 application demonstrates offline recognition, automatic language routing, translation and speech. See the [Windows integration guide](WINDOWS.md) and [Python caller sample](recognize_windows.py) for the WAV/JSON interface, process lifecycle, Unicode paths and validation limits. The caller requires the complete Windows app; the five ONNX files alone are not a WAV-to-text API.
+```sh
+python -m pip install numpy onnxruntime kaldi-native-fbank
+python recognize_onnx.py --audio your-utterance.wav
+```
 
-[Windows application download](https://inazuma7.itch.io/hitokoto-translate-klingon)
+The [sample](recognize_onnx.py) runs locally using greedy CTC decoding. The applications also rescore candidates with a language model and a lexicon. Their output can differ from the sample. Silence produces an empty line. Split recordings over 30 seconds at pauses before use.
 
-The app is distributed separately as a binary. Its proprietary application source is not part of this repository.
+## Upgrading from v1.0.0
 
-## Download
+Keep the same 722-dimensional feature input and 28-symbol CTC vocabulary. Load `reader.onnx` once. Remove the previous alternate reader, its margin file and the selection step. See [section 7 of the inference guide](INFERENCE.md#7-optional-dictionary-and-application-style-selection) for changes to word boundaries. Integrations that require both readers can still download [v1.0.0](https://github.com/arumenoy/klingon-speech-recognition-models/releases/tag/v1.0.0).
 
-Open **[Releases](https://github.com/arumenoy/klingon-speech-recognition-models/releases/latest)** and download `klingon-asr-models-v1.0.0.zip`. Verify its SHA-256 against the accompanying `SHA256SUMS.txt` and extract the archive.
+In a four-fold check with one contributor, exact matches increased from 4 to 12 of 32 held-out utterances. The strongest gains were on utterances of four or more words. Short-utterance word errors were unchanged and character errors rose slightly. These results do not estimate recognition for a different speaker.
 
-The archive contains five ONNX models, token/configuration files, optional dictionary data, documentation and third-party notices. The five models total **376,791,520 bytes** before compression. The models are byte-for-byte identical to those packaged in the translator's version 1.3.2 update.
+The new reader adaptation is available for personal testing and noncommercial speech recognition research. The original components retain their existing terms.
 
-This is a **model-only release**. The translator application's source, training programs, microphone UI, translation models, speech-synthesis models, source recordings and signing keys are not part of this repository or its releases.
-
-## What developers receive
-
-| File | Role |
-| --- | --- |
-| `sensevoice-prefix.onnx` | Frozen SenseVoiceSmall acoustic encoder prefix |
-| `zipa.onnx` | Frozen ZIPA Large INT8 phonetic encoder |
-| `reader.onnx` | Learned Klingon CTC character reader |
-| `accent-reader.onnx` | Additional reader adapted with pronunciation variation |
-| `language.onnx` | Klingon character language model for candidate rescoring |
-
-The waveform front end, feature alignment and token decoding are specified in **[INFERENCE.md](INFERENCE.md)**. ONNX input names, tensor shapes, model hashes and per-file licenses are in **[model-manifest.json](model-manifest.json)**. A developer must implement that pipeline or connect an equivalent runtime; these five files are not a single raw-WAV-to-text API.
-
-The original integration runs on Android using ONNX Runtime and on-device audio features. This release has no cloud-service dependency. Acquisition of the files requires a download; inference can subsequently run offline.
-
-## Recognition quality
-
-The models were developed from a small mixture of human recordings and synthetic pronunciation examples. Accuracy varies with speaker, pronunciation, recording conditions and sentence. Klingon letter case and apostrophes are significant. Unfamiliar speech can produce incorrect words, including plausible-looking ones.
-
-Our model card separates previously used recordings, held recordings and synthetic examples. Application-level measurements include decoding and dictionary assistance; they are not an accuracy promise for a new implementation or an unseen speaker. Please report recognition examples and recording conditions rather than assuming every error is the speaker's fault.
-
-## Credits and reuse
-
-The Klingon readers, character language model and release documentation are offered under **CC BY 4.0** for the publisher's contributions. ZIPA, SenseVoiceSmall and dictionary material retain their respective terms. **[LICENSE.md](LICENSE.md)** and **[ATTRIBUTION.md](ATTRIBUTION.md)** explain the component boundaries and training provenance.
-
-Developed and published by **Takahiro Yonemura / arumenoy**, for the Hitokoto project. An application of these models is introduced on the [Hitokoto Translate project page](https://inazuma7.co.jp/hitokoto/index.html).
-
-Independent, unofficial project. Klingon, Star Trek and related marks belong to their respective owners. No affiliation or endorsement by the franchise owners, the Klingon Language Institute, or the upstream model/data authors is claimed.
-
+See [component terms](LICENSE.md) and [source credits](ATTRIBUTION.md). This independent, unofficial project has no affiliation with or endorsement from the owners of Star Trek or Klingon. Application source, speech synthesis, translation models, private audio and training transcripts are outside this model release.

@@ -1,54 +1,36 @@
-# クリンゴン語音声認識AI — 学習済みモデル公開
+# クリンゴン語 音声認識モデル
 
-**話されたクリンゴン語を、端末内でクリンゴン語の文字へ。**
+**R27・v2.0.0** は、話したクリンゴン語をオフラインで文字にします。あいさつも長めの文も同じ認識器を使います。入力は音声だけで、答えの文を先に与える必要はありません。
 
-[English](README.md) · [モデルをダウンロード](https://github.com/arumenoy/klingon-speech-recognition-models/releases/latest) · [モデルの説明・検証範囲](MODEL_CARD.md) · [入出力仕様](INFERENCE.md) · [利用条件](LICENSE.md)
+[English](README.md) ・ [v2.0.0をダウンロード](https://github.com/arumenoy/klingon-speech-recognition-models/releases/tag/v2.0.0) ・ [学習方法と検査結果](MODEL_CARD.md) ・ [入出力仕様](INFERENCE.md) ・ [利用条件](LICENSE.md)
 
-「クリンゴン語をスマホに聞き取らせたい」。そんな発想から育てた音声認識モデルを公開します。開発者やクリンゴン語の愛好家が、自分の用途でも試せるようにするためのモデル配布です。
+音声と正解文を丁寧に整理して届けてくださった方に感謝します。今回の追加学習では、その肉声を使いました。提供された録音と正解文の一覧は公開していません。
 
-固定されたフレーズ一覧から答えを選ぶ方式ではなく、音声からクリンゴン語の文字列を推定します。推論時に正解文やヒントを与える必要はありません。LLMや音声合成モデルではなく、音声認識用の学習済みモデルです。
+## ひとこと翻訳で試す
 
-## Androidで試す
+[Android版](https://play.google.com/store/apps/details?id=jp.co.inazuma.hitokoto.alien&hl=ja) と [Windows x64版](https://inazuma7.itch.io/hitokoto-translate-klingon) は、聞き取りから翻訳、読み上げまでオフラインで動作します。まずは **Qapla'!** や **tlhIngan maH!** を話してみてください。R27の搭載版はAndroid 1.3.7とWindows 0.1.6です。ストアの配信状況によっては旧版が表示されます。
 
-公開モデルの使用例として、無料のオフライン翻訳アプリ **ひとこと翻訳 クリンゴン語** に組み込んでいます。クリンゴン語を話すと、スマホの中で音声を認識して文字にします。
+アプリと同じ辞書処理や自動言語判定を使うには、[Windows版の組み込み手順](WINDOWS-ja.md) と [呼び出しサンプル](recognize_windows.py) をご覧ください。アプリにモデルを同梱しています。
 
-[Google Playで「ひとこと翻訳 クリンゴン語」を試す](https://play.google.com/store/apps/details?id=jp.co.inazuma.hitokoto.alien&hl=ja&gl=JP)
+## モデルだけで手元のWAVを認識する
 
-## Windowsで試す・組み込む
+1. [klingon-asr-models-v2.0.0.zip](https://github.com/arumenoy/klingon-speech-recognition-models/releases/download/v2.0.0/klingon-asr-models-v2.0.0.zip) を取得し、[SHA256SUMS.txt](https://github.com/arumenoy/klingon-speech-recognition-models/releases/download/v2.0.0/SHA256SUMS.txt) と照合します。
+2. 新しいフォルダーに展開します。リリースZIPの `models/` にONNXファイルが4個入っています。GitHubのソースコード用ZIPには重みは含まれません。
+3. 16kHz・モノラル・16ビットの非圧縮WAVを用意し、展開先でPython 3.11以降を使って実行します。
 
-Windows x64版では、オフライン認識・自動言語判定・翻訳・読み上げまで動作する使用例を配布しています。[Windows組み込み資料](WINDOWS-ja.md)と[Python呼び出しサンプル](recognize_windows.py)に、WAV/JSON入出力、停止処理、日本語を含むパスへの対応、検証範囲をまとめました。サンプルはWindowsアプリ一式を利用します。公開ONNXファイル5個だけで動くWAV入力APIではありません。
+```sh
+python -m pip install numpy onnxruntime kaldi-native-fbank
+python recognize_onnx.py --audio your-utterance.wav
+```
 
-[Windows版の配布ページ](https://inazuma7.itch.io/hitokoto-translate-klingon)
+[単体サンプル](recognize_onnx.py) は各時刻で最も高い得点の文字を選びます。アプリは言語モデルと辞書で候補を比較するため、結果が異なることがあります。無音では空行を出力します。30秒を超える録音は、発話の切れ目で分割してください。
 
-Windowsアプリは別のバイナリー配布です。アプリ本体の非公開ソースをこのリポジトリへ追加するものではありません。
+## v1.0.0からの変更
 
-## 入手方法
+722次元の特徴量と28種類の出力記号は共通です。`reader.onnx` を1つ読み込み、従来の発音別モデルと切り替え設定は外してください。語の区切りの処理は [入出力仕様の第7節](INFERENCE.md#7-optional-dictionary-and-application-style-selection) に記載しています。以前の構成が必要な場合は [v1.0.0](https://github.com/arumenoy/klingon-speech-recognition-models/releases/tag/v1.0.0) を利用できます。
 
-**[Releases](https://github.com/arumenoy/klingon-speech-recognition-models/releases/latest)** から `klingon-asr-models-v1.0.0.zip` と `SHA256SUMS.txt` を取得してください。SHA-256を照合してから展開します。
+同じ話者の録音を4分割し、検査対象を学習から外して比較すると、完全一致は32本中4本から12本になりました。特に4語以上の発話が改善しました。短い発話の単語誤り数は同じで、文字誤り数は少し増えています。初めて聞く人の声への精度はまだ分かりません。
 
-配布物は5つのONNXモデル、語彙・設定、補助辞書データ、説明書とライセンスです。モデル5個の合計は圧縮前 **376,791,520 bytes（約377MB）**。ひとこと異星人語の更新版1.3.2に組み込んだモデルと同一のものです。
+新しい読取りモデルの追加部分は、個人での試用や非営利の音声認識研究向けです。既存の構成要素の利用条件は維持しています。
 
-**公開するのはモデル関連のファイルだけです。** 翻訳アプリ本体のソース、学習プログラム、マイク画面、翻訳・読み上げモデル、学習元の録音、署名鍵は公開物に含みません。
-
-## 使い方
-
-入力は16kHz・モノラル音声を想定しています。SenseVoiceSmall由来の音響特徴とZIPA Largeの音素情報を組み合わせ、クリンゴン語用に学習した読取りモデルで文字を推定します。文字言語モデルと辞書は候補の選択を助けます。
-
-これは開発者向けのモデル一式です。ファイルを単体で開くだけで録音から文字が返るアプリではありません。音響特徴の計算、時間方向の位置合わせ、文字への復号を **[INFERENCE.md](INFERENCE.md)** に記載しています。各モデルの入出力・ハッシュは **[model-manifest.json](model-manifest.json)**、設定と文字の対応は `inference-config.json` と `tokens.json` を参照してください。
-
-元のアプリではAndroid上でオフライン動作させています。モデルの取得後、推論にクラウド接続は必要ありません。
-
-## 認識について
-
-人の録音と合成発音を用いて学習したモデルです。話者・発音・録音環境・文によって精度が変わり、別の単語や文になることがあります。クリンゴン語では大文字・小文字やアポストロフィにも意味があります。
-
-検証済みの範囲は **[MODEL_CARD.md](MODEL_CARD.md)** にまとめています。アプリの検査には辞書等の補助処理が含まれます。また、学習に使った声の再認識と、別録音・合成声の検査は分けて記載しています。公開モデルを組み込んだ別の実装で同じ数値が出ることや、あらゆる人の発話を正しく認識することを保証するものではありません。
-
-## 再利用と出典
-
-独自に学習した読取りモデル・文字言語モデル・公開説明書は、公開者が権利を有する部分について **CC BY 4.0（出典表示）** で提供します。SenseVoiceSmall、ZIPA、辞書等には、それぞれ元の利用条件が適用されます。詳しくは **[LICENSE.md](LICENSE.md)** と **[ATTRIBUTION.md](ATTRIBUTION.md)** をご確認ください。
-
-開発・公開：**米村貴裕（Takahiro Yonemura / arumenoy）**。活用例として、[ひとこと翻訳シリーズ](https://inazuma7.co.jp/hitokoto/index.html)の「ひとこと異星人語」があります。
-
-本プロジェクトは非公式の独立した取り組みです。Klingon、Star Trek等の名称・商標は各権利者に帰属します。権利者、クリンゴン語協会、元モデル・データの作者による公認や推薦を意味しません。
-
+[各ファイルの利用条件](LICENSE.md) ・ [出典](ATTRIBUTION.md)。本プロジェクトは非公式で、Star Trekやクリンゴン語の権利者による公認・推奨を受けたものではありません。アプリ本体のソース、翻訳・音声合成モデル、私的な録音や学習用の正解文は配布対象に含めていません。
